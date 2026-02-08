@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reactor Winter - Inducción de Fase</title>
+    <style>
+        body { 
+            margin: 0; 
+            background: #000; 
+            color: #d49aff; 
+            font-family: 'Courier New', monospace; 
+            overflow: hidden; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            height: 100vh; 
+        }
+
+        /* El Núcleo Fractal basado en Phi */
+        #core { 
+            width: 250px; 
+            height: 250px; 
+            border-radius: 50%; 
+            background: radial-gradient(circle, #f0e6ff 0%, #8a2be2 40%, #1a0033 80%, black 100%); 
+            box-shadow: 0 0 80px #4b0082; 
+            /* Ciclo de animación basado en la constante de Winter */
+            animation: implosion 1.618s infinite ease-in-out; 
+            position: relative;
+        }
+
+        @keyframes implosion { 
+            0% { transform: scale(1); filter: brightness(1); } 
+            50% { transform: scale(0.618); filter: brightness(1.618); } /* Compresión fractal */
+            100% { transform: scale(1); filter: brightness(1); } 
+        }
+
+        #ui { 
+            margin-top: 50px; 
+            text-align: center; 
+            border: 1px solid #4b0082; 
+            padding: 20px; 
+            background: rgba(10, 0, 20, 0.8);
+            border-radius: 10px;
+        }
+
+        button { 
+            background: transparent; 
+            color: #fff; 
+            border: 2px solid #8a2be2; 
+            padding: 15px 40px; 
+            font-size: 1rem; 
+            cursor: pointer; 
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: 0.3s;
+        }
+
+        button:hover { background: #4b0082; box-shadow: 0 0 20px #8a2be2; }
+
+        .data { font-size: 0.8rem; color: #666; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="core"></div>
+    
+    <div id="ui">
+        <h2 id="timer">PUNTO CERO: LISTO</h2>
+        <p>ENTORNO DE GRAFENO ACTIVO</p>
+        <button id="activate">Iniciar Implosión de Carga</button>
+        <div class="data">Ley de Winter: $\phi$ Const. | Freq: 256.8 Hz</div>
+    </div>
+
+    <script>
+        let audioCtx, osc, lfo, lfoGain, wakeLock = null;
+        let active = false;
+
+        async function keepScreenAlive() {
+            if ('wakeLock' in navigator) {
+                try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+            }
+        }
+
+        document.getElementById('activate').addEventListener('click', function() {
+            if (!active) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Portadora alineada con la Ley de Winter (256.8 Hz)
+                osc = audioCtx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(256.8, audioCtx.currentTime);
+
+                // Modulador de 8.09 Hz (Octava de la Tierra y Phi)
+                lfo = audioCtx.createOscillator();
+                lfo.frequency.setValueAtTime(8.09, audioCtx.currentTime);
+                
+                lfoGain = audioCtx.createGain();
+                lfoGain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+
+                const mainGain = audioCtx.createGain();
+                mainGain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+
+                lfo.connect(lfoGain);
+                lfoGain.connect(mainGain.gain);
+                osc.connect(mainGain);
+                mainGain.connect(audioCtx.destination);
+
+                osc.start();
+                lfo.start();
+                keepScreenAlive();
+
+                this.style.display = 'none';
+                document.getElementById('timer').innerText = "IMPLOSIÓN EN CURSO...";
+                active = true;
+
+                // Registro de tiempo para Phyphox
+                let start = Date.now();
+                setInterval(() => {
+                    let diff = Math.floor((Date.now() - start) / 1000);
+                    let m = Math.floor(diff / 60);
+                    let s = diff % 60;
+                    document.getElementById('timer').innerText = `TIEMPO DE CARGA: ${m}:${s < 10 ? '0'+s : s}`;
+                }, 1000);
+            }
+        });
+    </script>
+</body>
+</html>
